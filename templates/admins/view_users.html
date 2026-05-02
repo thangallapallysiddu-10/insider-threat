@@ -1,0 +1,51 @@
+{% extends 'admins/adminbase.html' %}
+{% load static %}
+{% block content %}
+<style>
+  .users-page{max-width:960px;margin:0 auto}
+  .page-header{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:24px}
+  .page-header .hicon{width:40px;height:40px;background:#3B5BDB;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .page-header .hicon .material-symbols-outlined{font-size:22px;color:#fff}
+  .page-header h1{font-size:22px;font-weight:600;color:#1e293b}
+  .users-table-wrap{overflow-x:auto}
+  .users-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
+  .users-table th,.users-table td{padding:12px 16px;text-align:left;font-size:13px;color:#475569;border-bottom:1px solid #f1f5f9}
+  .users-table th{background:#3B5BDB;color:#fff;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .users-table tr:last-child td{border-bottom:none}
+  .users-table tr:hover{background:#f8fafc}
+  .users-table .empty-row td{text-align:center;color:#94a3b8;padding:24px}
+  .btn-action{display:inline-flex;align-items:center;gap:4px;padding:6px 14px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:600;color:#fff;transition:all .2s}
+  .btn-approve{background:#059669}
+  .btn-approve:hover{background:#047857;transform:translateY(-1px)}
+  .btn-reject{background:#dc2626}
+  .btn-reject:hover{background:#b91c1c;transform:translateY(-1px)}
+  .status-active{color:#059669;font-weight:600;font-size:12px;background:#ecfdf5;padding:4px 10px;border-radius:12px}
+  .status-waiting{color:#d97706;font-weight:600;font-size:12px;background:#fffbeb;padding:4px 10px;border-radius:12px}
+</style>
+<div class="users-page">
+  <div class="page-header">
+    <div class="hicon"><span class="material-symbols-outlined">group</span></div>
+    <h1>Registered Users</h1>
+  </div>
+  <div class="users-table-wrap">
+  <table class="users-table">
+    <thead><tr><th>S.No</th><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for item in data %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td style="font-weight:500;color:#1e293b">{{ item.name }}</td>
+        <td>{{ item.email }}</td>
+        <td>{{ item.phone_number }}</td>
+        <td>{{ item.address }}</td>
+        <td>{% if item.status == 'active' %}<span class="status-active">Active</span>{% else %}<span class="status-waiting">Waiting</span>{% endif %}</td>
+        <td>{% if item.status == 'waiting' %}<a href="{% url 'activate_user' item.id %}" class="btn-action btn-approve">Approve</a>{% else %}<a href="{% url 'deactivate_user' item.id %}" class="btn-action btn-reject">Reject</a>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr class="empty-row"><td colspan="7">No registered users found</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

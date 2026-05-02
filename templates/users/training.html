@@ -1,0 +1,108 @@
+{% extends 'users/userbase.html' %}
+{% load static %}
+{% block content %}
+<style>
+  .training-page{max-width:700px;margin:0 auto}
+  .page-header{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:24px}
+  .page-header .hicon{width:40px;height:40px;background:#059669;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .page-header .hicon .material-symbols-outlined{font-size:22px;color:#fff}
+  .page-header h2{font-size:22px;font-weight:600;color:#1e293b}
+
+  .upload-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;text-align:center;margin-bottom:24px}
+  .upload-card p{font-size:14px;color:#64748b;margin-bottom:16px}
+  .upload-card .file-input-wrap{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+  .upload-card input[type="file"]{
+    font-family:'DM Sans',sans-serif;font-size:13px;color:#475569;
+    padding:8px;border:1px dashed #c7d2fe;border-radius:8px;cursor:pointer;
+    background:#f8fafc;
+  }
+  .upload-card input[type="file"]:hover{border-color:#3B5BDB;background:#eef2ff}
+  .upload-card button{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:10px 24px;background:linear-gradient(135deg,#059669,#10b981);
+    color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;
+    font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;
+  }
+  .upload-card button:hover{box-shadow:0 4px 14px rgba(5,150,105,.3);transform:translateY(-1px)}
+  .upload-card .req{font-size:12px;color:#94a3b8;margin-top:12px}
+
+  /* Loading overlay */
+  .loading-overlay{
+    display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+    background:rgba(234,239,248,.9);z-index:999;
+    flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  }
+  .loading-overlay.active{display:flex}
+  .spinner{width:48px;height:48px;border:4px solid #e2e8f0;border-top:4px solid #3B5BDB;border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-overlay p{font-size:15px;color:#475569;font-weight:500}
+  .loading-overlay .sub{font-size:12px;color:#94a3b8;margin-top:-8px}
+
+  /* File info */
+  .file-info{display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:20px;font-size:13px;color:#059669;font-weight:500}
+  .file-info .material-symbols-outlined{font-size:18px}
+
+  .results-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
+  .results-table th,.results-table td{padding:13px 18px;text-align:center;font-size:13px;color:#475569;border-bottom:1px solid #f1f5f9}
+  .results-table th{background:#3B5BDB;color:#fff;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .results-table tr:last-child td{border-bottom:none}
+  .results-table tr:hover{background:#f8fafc}
+  .results-table td:first-child{font-weight:500;color:#1e293b;text-align:left}
+
+  .msg{text-align:center;padding:10px 16px;border-radius:8px;font-size:13px;margin-bottom:16px}
+  .msg-success{background:#f0fdf4;color:#059669;border:1px solid #bbf7d0}
+  .msg-error{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+</style>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p>Training 8 ML Models...</p>
+  <span class="sub">This may take 20-40 seconds</span>
+</div>
+
+<div class="training-page">
+  <div class="page-header">
+    <div class="hicon"><span class="material-symbols-outlined">model_training</span></div>
+    <h2>Model Training</h2>
+  </div>
+
+  {% if messages %}{% for message in messages %}<p class="msg {% if message.tags == 'error' %}msg-error{% else %}msg-success{% endif %}">{{ message }}</p>{% endfor %}{% endif %}
+
+  {% if not results %}
+  <div class="upload-card">
+    <p>Upload your cybersecurity dataset (CSV) to train 8 machine learning models</p>
+    <form method="post" enctype="multipart/form-data" id="trainForm">
+      {% csrf_token %}
+      <div class="file-input-wrap">
+        <input type="file" name="dataset" accept=".csv" required>
+        <button type="submit"><span class="material-symbols-outlined" style="font-size:18px">play_arrow</span> Train Models</button>
+      </div>
+    </form>
+    <p class="req">Required columns: Country, Year, Attack Type, Target Industry, Financial Loss, etc.</p>
+  </div>
+  {% endif %}
+
+  {% if results %}
+  {% if filename %}<div class="file-info"><span class="material-symbols-outlined">check_circle</span> Trained on: {{ filename }} ({{ row_count }} records)</div>{% endif %}
+  <table class="results-table">
+    <thead><tr><th>Model Name</th><th>Accuracy (%)</th></tr></thead>
+    <tbody>
+      {% for model, accuracy in results.items %}
+      <tr><td>{{ model }}</td><td>{{ accuracy }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div style="text-align:center;margin-top:20px">
+    <a href="{% url 'training' %}" style="color:#3B5BDB;font-size:13px;font-weight:500;text-decoration:none">← Train with another dataset</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+document.getElementById('trainForm')?.addEventListener('submit', function(){
+  document.getElementById('loadingOverlay').classList.add('active');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,290 @@
+================================================================================
+  INSIDER THREAT DETECTION SYSTEM — SAMPLE CODE (Documentation Reference)
+================================================================================
+
+
+─────────────────────────────────────────────
+  MODULE 1 : ADMIN VIEWS
+─────────────────────────────────────────────
+
+# admins/views.py
+
+from django.shortcuts import render, redirect, get_object_or_404
+from users.models import User_Registration
+
+def adminlogin(request):
+    if request.method == 'POST':
+        if request.POST['username'] == 'admin' and request.POST['password'] == 'admin':
+            request.session['is_admin'] = True
+            return redirect('adminhome')
+    return render(request, 'adminlogin.html')
+
+def adminhome(request):
+    if not request.session.get('is_admin'):
+        return redirect('adminlogin')
+    return render(request, 'admins/adminhome.html')
+
+def view_users(request):
+    data = User_Registration.objects.all()
+    return render(request, 'admins/view_users.html', {'data': data})
+
+def activate_user(request, user_id):
+    user = get_object_or_404(User_Registration, id=user_id)
+    user.status = 'active'
+    user.save()
+    return redirect('view_users')
+
+
+─────────────────────────────────────────────
+  MODULE 2 : BASE TEMPLATE
+─────────────────────────────────────────────
+
+<!-- templates/base.html -->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}Insider Threat Detection{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <nav>
+        <a href="{% url 'home' %}">Home</a>
+        <a href="{% url 'userlogin' %}">User Login</a>
+        <a href="{% url 'adminlogin' %}">Admin Login</a>
+    </nav>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
+
+
+─────────────────────────────────────────────
+  MODULE 3 : USER REGISTRATION
+─────────────────────────────────────────────
+
+# users/models.py
+
+from django.db import models
+
+class User_Registration(models.Model):
+    name         = models.CharField(max_length=100)
+    username     = models.CharField(max_length=100, unique=True)
+    password     = models.CharField(max_length=100)
+    email        = models.EmailField(unique=True)
+    phone_number = models.CharField(max_length=15)
+    address      = models.TextField()
+    status       = models.CharField(max_length=20, default='waiting')
+
+# users/views.py  (register function)
+
+def register(request):
+    if request.method == 'POST':
+        form = UserRegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save(commit=False)
+            user.status = 'waiting'
+            user.save()
+            messages.success(request, 'Registration successful. Await admin approval.')
+            return redirect('register')
+    else:
+        form = UserRegistrationForm()
+    return render(request, 'register.html', {'form': form})
+
+
+─────────────────────────────────────────────
+  MODULE 4 : USER LOGIN
+─────────────────────────────────────────────
+
+# users/views.py  (login function)
+
+def userlogin(request):
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        try:
+            user = User_Registration.objects.get(username=username, password=password)
+            if user.status == 'active':
+                request.session['user_id']  = user.id
+                request.session['username'] = user.username
+                return redirect('userhome')
+            else:
+                messages.error(request, 'Account not active. Await admin approval.')
+        except User_Registration.DoesNotExist:
+            messages.error(request, 'Invalid credentials.')
+    return render(request, 'userlogin.html')
+
+
+─────────────────────────────────────────────
+  MODULE 5 : HOME
+─────────────────────────────────────────────
+
+# users/views.py  (home & userhome)
+
+def home(request):
+    return render(request, 'base.html')
+
+def userhome(request):
+    if not request.session.get('user_id'):
+        return redirect('userlogin')
+    return render(request, 'users/userhome.html')
+
+def userlogout(request):
+    request.session.flush()
+    return redirect('home')
+
+
+─────────────────────────────────────────────
+  MODULE 6 : DATA PREPROCESSING
+─────────────────────────────────────────────
+
+# users/views.py  (preprocess_data function)
+
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+
+def preprocess_data(df):
+    df = df.dropna()
+
+    # Encode categorical columns
+    label_encoders = {}
+    for col in ['Country', 'Target Industry', 'Attack Source',
+                'Security Vulnerability Type', 'Defense Mechanism Used']:
+        le = LabelEncoder()
+        df[col] = le.fit_transform(df[col])
+        label_encoders[col] = le
+        pickle.dump(le, open(f"media/saved_encoders/{col}_encoder.pkl", "wb"))
+
+    # Encode target
+    target_le = LabelEncoder()
+    df["Attack Type"] = target_le.fit_transform(df["Attack Type"])
+    pickle.dump(target_le, open("media/saved_encoders/target_encoder.pkl", "wb"))
+
+    X = df.drop("Attack Type", axis=1)
+    y = df["Attack Type"]
+
+    scaler = StandardScaler()
+    X = scaler.fit_transform(X)
+    pickle.dump(scaler, open("media/saved_encoders/scaler.pkl", "wb"))
+
+    return train_test_split(X, y, test_size=0.2, random_state=42)
+
+
+─────────────────────────────────────────────
+  MODULE 7 : MODEL TRAINING
+─────────────────────────────────────────────
+
+# users/views.py  (train_models function)
+
+def train_models(request):
+    if request.method == 'POST' and request.FILES.get('dataset'):
+        df = pd.read_csv(request.FILES['dataset'])
+        X_train, X_test, y_train, y_test = preprocess_data(df)
+
+        models = {
+            "Logistic Regression": LogisticRegression(max_iter=1000),
+            "Decision Tree":       DecisionTreeClassifier(),
+            "Random Forest":       RandomForestClassifier(),
+            "XGBoost":             XGBClassifier(eval_metric='mlogloss'),
+        }
+
+        results = {}
+        for name, model in models.items():
+            model.fit(X_train, y_train)
+            acc = accuracy_score(y_test, model.predict(X_test))
+            results[name] = round(acc * 100, 2)
+            joblib.dump(model, f"media/saved_models/{name.replace(' ','_')}.pkl")
+
+        return render(request, 'users/training.html', {'results': results})
+    return render(request, 'users/training.html')
+
+
+─────────────────────────────────────────────
+  MODULE 8 : MODEL SAVING
+─────────────────────────────────────────────
+
+# Saving trained models to disk using joblib
+
+import joblib, os
+
+MODEL_DIR = "media/saved_models"
+os.makedirs(MODEL_DIR, exist_ok=True)
+
+# Save
+model_path = os.path.join(MODEL_DIR, "XGBoost.pkl")
+joblib.dump(trained_model, model_path)
+
+# Load
+loaded_model = joblib.load(model_path)
+prediction   = loaded_model.predict(input_data)
+
+
+─────────────────────────────────────────────
+  MODULE 9 : PREDICTION
+─────────────────────────────────────────────
+
+# users/views.py  (predict_attack function)
+
+def predict_attack(request):
+    if request.method == "POST":
+        input_data = {
+            'Country':           request.POST['Country'],
+            'Year':              float(request.POST['Year']),
+            'Target Industry':   request.POST['Target Industry'],
+            'Financial Loss (in Million $)': float(request.POST['Financial Loss']),
+            # ... remaining fields ...
+        }
+
+        # Load & apply encoders to categorical inputs
+        for col in ['Country', 'Target Industry', 'Attack Source']:
+            encoder = pickle.load(open(f"media/saved_encoders/{col}_encoder.pkl", "rb"))
+            input_data[col] = encoder.transform([input_data[col]])[0]
+
+        # Scale features
+        scaler = pickle.load(open("media/saved_encoders/scaler.pkl", "rb"))
+        input_scaled = scaler.transform([list(input_data.values())])
+
+        # Predict using XGBoost
+        model = joblib.load("media/saved_models/XGBoost.pkl")
+        pred_encoded = model.predict(input_scaled)[0]
+
+        # Decode prediction
+        target_enc = pickle.load(open("media/saved_encoders/target_encoder.pkl", "rb"))
+        prediction  = target_enc.inverse_transform([pred_encoded])[0]
+
+        return render(request, 'users/predict.html', {'prediction': prediction})
+    return render(request, 'users/predict.html')
+
+
+─────────────────────────────────────────────
+  MODULE 10 : ENCODER HANDLING
+─────────────────────────────────────────────
+
+# Encoder save & load utilities
+
+import pickle, numpy as np
+
+ENCODER_DIR = "media/saved_encoders"
+
+# --- Saving an encoder ---
+le = LabelEncoder()
+df['Country'] = le.fit_transform(df['Country'])
+with open(f"{ENCODER_DIR}/Country_encoder.pkl", "wb") as f:
+    pickle.dump(le, f)
+
+# --- Loading an encoder ---
+with open(f"{ENCODER_DIR}/Country_encoder.pkl", "rb") as f:
+    encoder = pickle.load(f)
+
+# --- Handling unseen categories at prediction time ---
+user_value = "NewCountry"
+if user_value not in encoder.classes_:
+    encoder.classes_ = np.append(encoder.classes_, user_value)
+encoded_value = encoder.transform([user_value])[0]
+
+
+================================================================================
+  END OF SAMPLE CODE DOCUMENT
+================================================================================

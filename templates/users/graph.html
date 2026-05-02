@@ -1,0 +1,96 @@
+{% extends 'users/userbase.html' %}
+{% load static %}
+{% block content %}
+<style>
+  .graph-page{max-width:1000px;margin:0 auto}
+  .page-header{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:28px}
+  .page-header .hicon{width:40px;height:40px;background:#3B5BDB;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .page-header .hicon .material-symbols-outlined{font-size:22px;color:#fff}
+  .page-header h1{font-size:22px;font-weight:600;color:#1e293b}
+  .chart-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:22px;margin-bottom:24px;overflow-x:auto;transition:box-shadow .2s}
+  .chart-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.04)}
+  .chart-card h3{display:flex;align-items:center;gap:8px;color:#1e293b;font-size:15px;font-weight:600;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #3B5BDB}
+  .chart-card h3 .material-symbols-outlined{font-size:18px;color:#3B5BDB}
+  .chart-card img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px}
+  .model-table{width:100%;border-collapse:separate;border-spacing:0;margin-top:8px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden}
+  .model-table th,.model-table td{padding:11px 14px;text-align:center;font-size:13px;color:#475569}
+  .model-table th{background:#3B5BDB;color:#fff;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .model-table td:first-child{text-align:left;font-weight:500;color:#1e293b}
+  .model-table tr:hover{background:#f8fafc}
+  @media(max-width:768px){.chart-card{padding:14px}}
+</style>
+
+<div class="graph-page">
+  <div class="page-header">
+    <div class="hicon"><span class="material-symbols-outlined">analytics</span></div>
+    <h1>Data Analysis & Visualizations</h1>
+  </div>
+
+  {% if error %}
+    <div style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:16px;border-radius:10px;text-align:center;">
+        <span class="material-symbols-outlined" style="font-size:32px;vertical-align:middle;margin-bottom:8px">error</span><br>
+        <strong>{{ error }}</strong>
+    </div>
+  {% else %}
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">candlestick_chart</span> Box Plot — Outlier Detection</h3>
+    <img src="data:image/png;base64,{{ charts.boxplot }}" alt="Box Plot">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">category</span> Categorical Variable Distributions</h3>
+    <img src="data:image/png;base64,{{ charts.cat_dist }}" alt="Categorical Distributions">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">bar_chart</span> Numerical Variable Distributions</h3>
+    <img src="data:image/png;base64,{{ charts.num_dist }}" alt="Numerical Distributions">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">scatter_plot</span> Pairwise Relationships</h3>
+    <img src="data:image/png;base64,{{ charts.pairplot }}" alt="Pairplot">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">timeline</span> Incidents Over Time</h3>
+    {{ charts.incidents_time|safe }}
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">public</span> Financial Loss by Country</h3>
+    {{ charts.loss_country|safe }}
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">grid_on</span> Vulnerabilities by Industry</h3>
+    <img src="data:image/png;base64,{{ charts.vuln_heatmap }}" alt="Vulnerability Heatmap">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">payments</span> Average Financial Loss by Attack Type</h3>
+    <img src="data:image/png;base64,{{ charts.loss_attack }}" alt="Loss by Attack Type">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">groups</span> Users vs Financial Loss</h3>
+    {{ charts.users_loss|safe }}
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">schedule</span> Resolution Time by Attack Type</h3>
+    <img src="data:image/png;base64,{{ charts.resolution_time }}" alt="Resolution Time">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">trending_up</span> Attack Types Over Years</h3>
+    <img src="data:image/png;base64,{{ charts.attack_trend }}" alt="Attack Trend">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">leaderboard</span> Model Accuracy Comparison</h3>
+    <img src="data:image/png;base64,{{ charts.model_accuracy }}" alt="Model Accuracy">
+  </div>
+  <div class="chart-card">
+    <h3><span class="material-symbols-outlined">table_chart</span> Model Evaluation Results</h3>
+    <table class="model-table">
+      <thead><tr><th>Model</th><th>Accuracy (%)</th><th>Precision (%)</th><th>Recall (%)</th><th>F1-Score (%)</th></tr></thead>
+      <tbody>
+        {% for r in model_results %}
+        <tr><td>{{ r.name }}</td><td>{{ r.accuracy }}</td><td>{{ r.precision }}</td><td>{{ r.recall }}</td><td>{{ r.f1 }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

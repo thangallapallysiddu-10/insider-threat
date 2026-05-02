@@ -1,0 +1,67 @@
+{% extends 'users/userbase.html' %}
+{% load static %}
+{% block content %}
+<style>
+  .predict-page{max-width:560px;margin:0 auto}
+  .page-header{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:24px}
+  .page-header .hicon{width:40px;height:40px;background:#7c3aed;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .page-header .hicon .material-symbols-outlined{font-size:22px;color:#fff}
+  .page-header h2{font-size:22px;font-weight:600;color:#1e293b}
+  .predict-form{background:#fff;padding:28px;border:1px solid #e2e8f0;border-radius:12px}
+  .predict-form label{display:block;margin-top:14px;font-weight:500;font-size:13px;color:#475569}
+  .predict-form input,.predict-form select{
+    width:100%;padding:10px 12px;margin-top:5px;border:1px solid #e2e8f0;
+    border-radius:7px;font-size:13px;font-family:'DM Sans',sans-serif;
+    color:#1e293b;background:#fff;box-sizing:border-box;transition:border-color .2s;
+  }
+  .predict-form input:focus,.predict-form select:focus{outline:none;border-color:#3B5BDB;box-shadow:0 0 0 3px rgba(59,91,219,.08)}
+  .predict-form button{
+    display:block;width:100%;padding:12px;margin-top:22px;
+    background:#3B5BDB;color:#fff;border:none;border-radius:8px;
+    font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;
+    cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .predict-form button:hover{background:#2B4BC8;box-shadow:0 4px 14px rgba(59,91,219,.3);transform:translateY(-1px)}
+  .result{
+    text-align:center;margin-top:22px;padding:20px;
+    background:#fff;border:1px solid #e2e8f0;border-radius:12px;
+  }
+  .result p{font-size:15px;color:#475569}
+  .result strong{color:#3B5BDB;font-weight:600;font-size:16px}
+</style>
+<div class="predict-page">
+  <div class="page-header">
+    <div class="hicon"><span class="material-symbols-outlined">online_prediction</span></div>
+    <h2>Predict Attack Type</h2>
+  </div>
+  <div class="predict-form">
+    <form method="post">
+      {% csrf_token %}
+      <label>Country</label>
+      <input type="text" name="Country" placeholder="e.g. United States" required>
+      <label>Year</label>
+      <input type="number" name="Year" placeholder="e.g. 2024" required>
+      <label>Target Industry</label>
+      <input type="text" name="Target Industry" placeholder="e.g. Healthcare" required>
+      <label>Financial Loss (in Million $)</label>
+      <input type="number" step="0.01" name="Financial Loss" placeholder="e.g. 15.5" required>
+      <label>Number of Affected Users</label>
+      <input type="number" name="Number of Affected Users" placeholder="e.g. 50000" required>
+      <label>Attack Source</label>
+      <input type="text" name="Attack Source" placeholder="e.g. External" required>
+      <label>Security Vulnerability Type</label>
+      <input type="text" name="Security Vulnerability Type" placeholder="e.g. SQL Injection" required>
+      <label>Defense Mechanism Used</label>
+      <input type="text" name="Defense Mechanism Used" placeholder="e.g. Firewall" required>
+      <label>Incident Resolution Time (in Hours)</label>
+      <input type="number" step="0.01" name="Incident Resolution Time" placeholder="e.g. 48" required>
+      <button type="submit"><span class="material-symbols-outlined" style="font-size:18px">search</span> Predict Attack Type</button>
+    </form>
+  </div>
+  {% if prediction %}
+  <div class="result">
+    <p><strong>Predicted Attack Type:</strong> {{ prediction }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'users/userbase.html' %}
+{% load static %}
+{% block content %}
+<style>
+  .dash{text-align:center;padding:50px 20px}
+  .dash .welcome{font-size:14px;color:#3B5BDB;font-weight:500;margin-bottom:6px;display:inline-flex;align-items:center;gap:5px}
+  .dash .welcome .material-symbols-outlined{font-size:18px}
+  .dash .greeting{font-size:24px;font-weight:700;color:#1e293b;margin-bottom:6px}
+  .dash .desc{font-size:14px;color:#64748b;margin-bottom:36px}
+  .dash-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;max-width:700px;margin:0 auto}
+  .dcard{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px 20px;text-align:center;text-decoration:none;color:#1e293b;transition:all .25s}
+  .dcard:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.06)}
+  .dcard .dicon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+  .dcard .dicon .material-symbols-outlined{font-size:24px;color:#fff}
+  .dcard .dicon.blue{background:#3B5BDB}
+  .dcard .dicon.green{background:#059669}
+  .dcard .dicon.purple{background:#7c3aed}
+  .dcard h3{font-size:14px;font-weight:600;margin-bottom:4px}
+  .dcard p{font-size:12px;color:#94a3b8}
+</style>
+<div class="dash">
+  <p class="welcome"><span class="material-symbols-outlined">waving_hand</span> Welcome back, {{ request.session.username }}!</p>
+  <h1 class="greeting">User Dashboard</h1>
+  <p class="desc">Analyze data, train models, and predict cyber threats</p>
+  <div class="dash-cards">
+    <a href="{% url 'graphs' %}" class="dcard">
+      <div class="dicon blue"><span class="material-symbols-outlined">analytics</span></div>
+      <h3>Graphs &amp; Analysis</h3><p>12+ interactive charts</p>
+    </a>
+    <a href="{% url 'training' %}" class="dcard">
+      <div class="dicon green"><span class="material-symbols-outlined">model_training</span></div>
+      <h3>Train Models</h3><p>8 ML classifiers</p>
+    </a>
+    <a href="{% url 'predict' %}" class="dcard">
+      <div class="dicon purple"><span class="material-symbols-outlined">online_prediction</span></div>
+      <h3>Predict Attack</h3><p>Real-time predictions</p>
+    </a>
+  </div>
+</div>
+{% endblock %}
